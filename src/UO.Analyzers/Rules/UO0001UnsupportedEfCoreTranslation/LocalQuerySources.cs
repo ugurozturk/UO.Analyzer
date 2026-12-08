@@ -79,6 +79,8 @@ internal static class LocalQuerySources
                     return PreservesSource(conversion.Operand, local);
                 case IParenthesizedOperation parentheses:
                     return PreservesSource(parentheses.Operand, local);
+                case ITranslatedQueryOperation query:
+                    return PreservesSource(query.Operation, local);
                 case IInvocationOperation invocation when symbols.IsQueryable(invocation.Type):
                     var declaringType = invocation.TargetMethod.ContainingType;
                     return (SymbolEqualityComparer.Default.Equals(declaringType, symbols.Queryable)

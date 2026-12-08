@@ -19,6 +19,8 @@ internal sealed class QuerySourceAnalysis(QuerySymbols symbols,
             return conversion.OperatorMethod is null && IsEfSource(conversion.Operand, visited, cancellationToken);
         if (source is IParenthesizedOperation parentheses)
             return IsEfSource(parentheses.Operand, visited, cancellationToken);
+        if (source is ITranslatedQueryOperation query)
+            return IsEfSource(query.Operation, visited, cancellationToken);
         if (symbols.IsDbSet(source.Type))
             return true;
         if (source is ILocalReferenceOperation local)

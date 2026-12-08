@@ -73,6 +73,7 @@ public sealed class UnsupportedEfCoreTranslationTests
     [InlineData("_ = Queryable.Where(source: db.Customers, predicate: x => {|#0:x.Name.ToLowerInvariant()|} == term);")]
     [InlineData("_ = Queryable.Where(predicate: (Customer x) => {|#0:x.Name.ToLowerInvariant()|} == term, source: db.Customers);")]
     [InlineData("_ = db.Customers.Select(x => x.Name).Where(x => {|#0:x.ToLowerInvariant()|} == term);")]
+    [InlineData("_ = from x in db.Customers where {|#0:x.Name.ToLowerInvariant()|} == term select x;")]
     [InlineData("_ = db.Customers.AsQueryable().Where(x => {|#0:x.Name.ToLowerInvariant()|} == term);")]
     [InlineData("_ = db.Customers.Where(x => {|#0:((string)x.Name!).ToLowerInvariant()|} == term);")]
     [InlineData("_ = db.Customers.Where(x => {|#0:x.NullableName!.ToLowerInvariant()|} == term);")]
@@ -139,6 +140,7 @@ public sealed class UnsupportedEfCoreTranslationTests
 
     [Theory]
     [InlineData("q = q.Where(x => {|#0:x.Name.ToLowerInvariant()|} == term);")]
+    [InlineData("q = from x in q where {|#0:x.Name.ToLowerInvariant()|} == term select x;")]
     [InlineData("if (term.Length > 0) q = q.Where(x => {|#0:x.Name.ToLowerInvariant()|} == term);")]
     [InlineData("q = q.AsNoTracking().OrderBy(x => x.Name).Skip(1).Take(10); _ = q.Where(x => {|#0:x.Name.ToLowerInvariant()|} == term);")]
     [InlineData("q = Queryable.Where(predicate: x => {|#0:x.Name.ToLowerInvariant()|} == term, source: q);")]
@@ -174,6 +176,28 @@ public sealed class UnsupportedEfCoreTranslationTests
             q = q.OrderBy(x => x.Name);
             _ = q.Where(x => x.Name.Contains(term, StringComparison.InvariantCultureIgnoreCase));
             """, assumeEf: true).RunAsync();
+    }
+
+    [Fact]
+    public async Task WhereAfterRepositoryQuerySyntaxJoin()
+    {
+        var test = Create("""
+            var members = await GetQueryAsync().ConfigureAwait(false);
+            var customers = await GetQueryAsync().ConfigureAwait(false);
+            if (term.Length > 0)
+                members = members.Where(m => m.Name != term);
+
+            var q = from m in members
+                    join c in customers on m.Name equals c.Name
+                    select new { Name = c.LastName };
+            if (!string.IsNullOrWhiteSpace(term))
+            {
+                var search = term.Trim().ToLowerInvariant();
+                q = q.Where(x => {|#0:x.Name.ToLowerInvariant()|}.Contains(search));
+            }
+            """, assumeEf: true);
+        test.ExpectedDiagnostics.Add(Expected());
+        await test.RunAsync();
     }
 
     [Fact]
@@ -224,6 +248,7 @@ public sealed class UnsupportedEfCoreTranslationTests
     [InlineData("_ = memory.Where(x => x.Name.ToLowerInvariant() == term);")]
     [InlineData("_ = db.Customers.AsEnumerable().Where(x => x.Name.ToLowerInvariant() == term);")]
     [InlineData("_ = db.Customers.ToList().Where(x => x.Name.ToLowerInvariant() == term);")]
+    [InlineData("var q = from x in db.Customers.ToList() select x.Name; _ = q.AsQueryable().Where(x => x.ToLowerInvariant() == term);")]
     [InlineData("var rows = await db.Customers.ToListAsync(); _ = rows.AsQueryable().Where(x => x.Name.ToLowerInvariant() == term);")]
     [InlineData("_ = db.Customers.ToArray().AsQueryable().Where(x => x.Name.ToLowerInvariant() == term);")]
     [InlineData("_ = db.Customers.AsEnumerable().AsQueryable().Where(x => x.Name.ToLowerInvariant() == term);")]
