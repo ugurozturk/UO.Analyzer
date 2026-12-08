@@ -46,6 +46,13 @@ See [UO0001 configuration and troubleshooting](https://github.com/ugurozturk/UO.
 for defaults, examples and cases where no warning is expected. Severity can be configured with
 `dotnet_diagnostic.<ID>.severity`; setting severity alone does not supply required rule options.
 
+To enable the AppService method check in a selected project, add this setting to its `.editorconfig`:
+
+```ini
+[*.cs]
+dotnet_code_quality.UO0002.base_types = Volo.Abp.Application.Services.ApplicationService
+```
+
 ## Rules and Code Fixes
 
 Select an ID for setup instructions, examples, supported cases and limitations.
@@ -53,6 +60,7 @@ Select an ID for setup instructions, examples, supported cases and limitations.
 | ID | Description | Diagnostic owner | Severity / activation | Code Fix |
 | --- | --- | --- | --- | --- |
 | [UO0001](https://github.com/ugurozturk/UO.Analyzer/blob/main/docs/rules/UO0001.md) | Detect unsupported method overloads in EF Core SQL predicates | UO.Analyzers | Warning; provider configuration required | No |
+| [UO0002](https://github.com/ugurozturk/UO.Analyzer/blob/main/docs/rules/UO0002.md) | Require overridable public instance methods on service subclasses | UO.Analyzers | Warning; base class configuration required | No |
 | [CA1848](https://github.com/ugurozturk/UO.Analyzer/blob/main/docs/code-fixes/CA1848.md) | Convert logging calls to source-generated `LoggerMessage` methods | Microsoft .NET analyzers | Enable Microsoft's CA1848 diagnostic | Yes |
 
 UO.Analyzers supplies the Code Fix for CA1848; it does not produce that diagnostic.
