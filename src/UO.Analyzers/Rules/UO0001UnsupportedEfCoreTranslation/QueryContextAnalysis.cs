@@ -19,8 +19,7 @@ internal sealed class QueryContextAnalysis(QuerySymbols symbols, QuerySourceAnal
 
             var argument = FindArgument(lambda);
             if (argument?.Parent is not IInvocationOperation query
-                || argument.Parameter?.Ordinal != 1
-                || !symbols.Predicates.Contains(query.TargetMethod.OriginalDefinition)
+                || !IsSqlLambda(query, argument.Parameter?.Ordinal, cancellationToken)
                 || QuerySymbols.SourceArgument(query) is not { } source
                 || !sources.IsEfSource(source, cancellationToken))
                 break;
@@ -29,6 +28,17 @@ internal sealed class QueryContextAnalysis(QuerySymbols symbols, QuerySourceAnal
             rows.AddRange(lambda.Symbol.Parameters);
         }
         return contextName is null ? null : new QueryContext(contextName, rows.ToImmutable());
+    }
+
+    private bool IsSqlLambda(IInvocationOperation query, int? ordinal, CancellationToken cancellationToken)
+    {
+        if (ordinal == 1 && symbols.Predicates.Contains(query.TargetMethod.OriginalDefinition))
+            return true;
+
+        // Join keys participate in the SQL condition. A final result selector may run on the client.
+        return ordinal is 2 or 3 && query.TargetMethod.Name == "Join" && query.TargetMethod.Parameters.Length == 5
+            && SymbolEqualityComparer.Default.Equals(query.TargetMethod.ContainingType, symbols.Queryable)
+            && QuerySymbols.SourceArgument(query, 1) is { } inner && sources.IsEfSource(inner, cancellationToken);
     }
 
     private static IArgumentOperation? FindArgument(IAnonymousFunctionOperation lambda)

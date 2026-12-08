@@ -178,6 +178,16 @@ public sealed class UnsupportedEfCoreTranslationTests
             """, assumeEf: true).RunAsync();
     }
 
+    [Theory]
+    [InlineData("_ = db.Customers.Join(db.Customers, x => {|#0:x.Name.ToLowerInvariant()|}, y => y.Name, (x,y) => x);")]
+    [InlineData("_ = from x in db.Customers join y in db.Customers on x.Name equals {|#0:y.Name.ToLowerInvariant()|} select y;")]
+    public async Task ReportsUnsupportedJoinKeys(string body)
+    {
+        var test = Create(body);
+        test.ExpectedDiagnostics.Add(Expected(context: "Queryable.Join"));
+        await test.RunAsync();
+    }
+
     [Fact]
     public async Task WhereAfterRepositoryQuerySyntaxJoin()
     {

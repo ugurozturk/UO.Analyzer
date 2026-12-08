@@ -8,6 +8,8 @@
     <None Include="$(PkgMicrosoft_CodeAnalysis_NetAnalyzers)/analyzers/dotnet/*.dll" CopyToOutputDirectory="PreserveNewest" Link="TestAssets/%(Filename)%(Extension)" />
     <ProjectReference Include="../../src/UO.Analyzers/UO.Analyzers.csproj" />
     <ProjectReference Include="../../src/UO.Analyzers.CodeFixes/UO.Analyzers.CodeFixes.csproj" />
+    <PackageDownload Include="Meziantou.Analyzer" Version="[3.0.316]" />
+    <None Include="$(NuGetPackageRoot)/meziantou.analyzer/3.0.316/analyzers/dotnet/roslyn4.14/cs/Meziantou.Analyzer.dll" CopyToOutputDirectory="PreserveNewest" Link="TestAssets/%(Filename)%(Extension)" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Analyzer.Testing" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />

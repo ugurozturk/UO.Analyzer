@@ -50,11 +50,11 @@ internal sealed class QuerySymbols
     public INamedTypeSymbol? EfExtensions { get; }
     public ImmutableHashSet<IMethodSymbol> Predicates { get; }
 
-    public static IOperation? SourceArgument(IInvocationOperation invocation)
+    public static IOperation? SourceArgument(IInvocationOperation invocation, int ordinal = 0)
     {
         foreach (var argument in invocation.Arguments)
         {
-            if (argument.Parameter?.Ordinal == 0)
+            if (argument.Parameter?.Ordinal == ordinal)
                 return argument.Value;
         }
         return null;

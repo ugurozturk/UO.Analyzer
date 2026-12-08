@@ -46,6 +46,10 @@ See [UO0001 configuration and troubleshooting](https://github.com/ugurozturk/UO.
 for defaults, examples and cases where no warning is expected. Severity can be configured with
 `dotnet_diagnostic.<ID>.severity`; setting severity alone does not supply required rule options.
 
+For EF queries, keep MA0011, CA1304, CA1862 and CA1311 enabled. With an EF profile configured,
+UO.Analyzers suppresses them on row-dependent expressions in supported predicates and join keys.
+[Culture warning configuration](https://github.com/ugurozturk/UO.Analyzer/blob/main/docs/rules/UO0001.md#keep-culture-warnings-enabled)
+
 To enable the AppService method check in a selected project, add this setting to its `.editorconfig`:
 
 ```ini
