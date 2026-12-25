@@ -18,7 +18,11 @@ internal sealed class QuerySymbols
             && method.ReturnType is INamedTypeSymbol result
             && SymbolEqualityComparer.Default.Equals(result.OriginalDefinition, IQueryable));
         EfExtensions = GetEfType(compilation, "Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions");
-        var expression = compilation.GetTypeByMetadataName("System.Linq.Expressions.Expression`1");
+        var collection = compilation.GetTypeByMetadataName("MongoDB.Driver.IMongoCollection`1");
+        if (collection?.ContainingAssembly.Identity.Name == "MongoDB.Driver"
+            && !SymbolEqualityComparer.Default.Equals(collection.ContainingAssembly, compilation.Assembly))
+            MongoDriver = collection.ContainingAssembly;
+        Expression = compilation.GetTypeByMetadataName("System.Linq.Expressions.Expression`1");
         var func = compilation.GetTypeByMetadataName("System.Func`2");
         var predicates = ImmutableHashSet.CreateBuilder<IMethodSymbol>(SymbolEqualityComparer.Default);
         string[] names = ["Where", "Any", "All", "Count", "LongCount", "First", "FirstOrDefault",
@@ -31,7 +35,7 @@ internal sealed class QuerySymbols
                     && method.Parameters[0].Type is INamedTypeSymbol source
                     && SymbolEqualityComparer.Default.Equals(source.OriginalDefinition, IQueryable)
                     && method.Parameters[1].Type is INamedTypeSymbol predicate
-                    && SymbolEqualityComparer.Default.Equals(predicate.OriginalDefinition, expression)
+                    && SymbolEqualityComparer.Default.Equals(predicate.OriginalDefinition, Expression)
                     && predicate.TypeArguments[0] is INamedTypeSymbol signature
                     && SymbolEqualityComparer.Default.Equals(signature.OriginalDefinition, func)
                     && SymbolEqualityComparer.Default.Equals(signature.TypeArguments[0], method.TypeParameters[0])
@@ -41,6 +45,12 @@ internal sealed class QuerySymbols
         }
         Predicates = predicates.ToImmutable();
     }
+
+    public IAssemblySymbol? MongoDriver { get; }
+    public INamedTypeSymbol? Expression { get; }
+
+    public bool IsMongoMethod(IMethodSymbol method) => MongoDriver is not null
+        && SymbolEqualityComparer.Default.Equals(method.ContainingAssembly, MongoDriver);
 
     public INamedTypeSymbol? Queryable { get; }
     public INamedTypeSymbol? Enumerable { get; }

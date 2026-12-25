@@ -11,7 +11,7 @@ namespace UO.Analyzers.Rules.UO0001UnsupportedEfCoreTranslation;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class EfCultureDiagnosticSuppressor : DiagnosticSuppressor
 {
-    private const string Reason = "The operation depends on a database row in an EF query that requires SQL translation.";
+    private const string Reason = "The operation depends on a row or document in a server-side EF Core or MongoDB query.";
 
     public override ImmutableArray<SuppressionDescriptor> SupportedSuppressions { get; } =
     [
@@ -32,7 +32,7 @@ public sealed class EfCultureDiagnosticSuppressor : DiagnosticSuppressor
             if (diagnostic.Location.SourceTree is not { } tree)
                 continue;
             var config = ProviderConfiguration.Read(context.Options.AnalyzerConfigOptionsProvider.GetOptions(tree));
-            if (config.Profiles == ProviderProfiles.None)
+            if (config.Profiles == ProviderProfiles.None && symbols.MongoDriver is null)
                 continue;
 
             var node = tree.GetRoot(token).FindNode(diagnostic.Location.SourceSpan, getInnermostNodeForTie: true);
@@ -50,7 +50,10 @@ public sealed class EfCultureDiagnosticSuppressor : DiagnosticSuppressor
                 blocks.Add(root, queries);
             }
 
-            if (queries.Find(operation, token) is not { } query || !RowDependency.DependsOn(operation, query.Rows, token))
+            var query = symbols.MongoDriver is null ? null : queries.Find(operation, QueryProvider.MongoDb, token);
+            if (query is null && config.Profiles != ProviderProfiles.None)
+                query = queries.Find(operation, QueryProvider.EfCore, token);
+            if (query is null || !RowDependency.DependsOn(operation, query.Rows, token))
                 continue;
             foreach (var descriptor in SupportedSuppressions)
             {

@@ -46,8 +46,10 @@ See [UO0001 configuration and troubleshooting](https://github.com/ugurozturk/UO.
 for defaults, examples and cases where no warning is expected. Severity can be configured with
 `dotnet_diagnostic.<ID>.severity`; setting severity alone does not supply required rule options.
 
-For EF queries, keep MA0011, CA1304, CA1862 and CA1311 enabled. With an EF profile configured,
-UO.Analyzers suppresses them on row-dependent expressions in supported predicates and join keys.
+Keep MA0011, CA1304, CA1862 and CA1311 enabled. With an EF profile configured,
+UO.Analyzers suppresses them on row-dependent expressions in supported EF predicates and join keys.
+MongoDB.Driver queries such as `collection.Find(x => x.Name.ToLower() == term)` and
+`find.Project(x => x.Name.ToUpper())` receive the same protection automatically, without an EF profile.
 [Culture warning configuration](https://github.com/ugurozturk/UO.Analyzer/blob/main/docs/rules/UO0001.md#keep-culture-warnings-enabled)
 
 To enable the AppService method check in a selected project, add this setting to its `.editorconfig`:

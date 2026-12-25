@@ -13,6 +13,9 @@
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Analyzer.Testing" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <!-- Roslyn metadata only. No MongoDB runtime or server is needed. -->
+    <PackageDownload Include="MongoDB.Driver;MongoDB.Bson" Version="[3.5.2]" />
+    <None Include="$(NuGetPackageRoot)/mongodb.driver/3.5.2/lib/net6.0/MongoDB.Driver.dll;$(NuGetPackageRoot)/mongodb.bson/3.5.2/lib/net6.0/MongoDB.Bson.dll" CopyToOutputDirectory="PreserveNewest" Link="TestAssets/%(Filename)%(Extension)" />
     <!-- Keep the EF 8.0.0 symbol fixture without its vulnerable transitive caching version. -->
     <PackageReference Include="Microsoft.Extensions.Caching.Memory" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.CodeFix.Testing" />

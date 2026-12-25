@@ -68,7 +68,7 @@ public sealed class UnsupportedEfCoreTranslationAnalyzer : DiagnosticAnalyzer
         }
         if (unsupportedProfiles == ProviderProfiles.None)
             return;
-        var queryContext = queryContexts.Find(invocation, context.CancellationToken);
+        var queryContext = queryContexts.Find(invocation, QueryProvider.EfCore, context.CancellationToken);
         if (queryContext is null || !RowDependency.DependsOn(invocation, queryContext.Rows, context.CancellationToken))
             return;
 
