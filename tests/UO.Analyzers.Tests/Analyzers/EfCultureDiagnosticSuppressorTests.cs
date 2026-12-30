@@ -27,6 +27,7 @@ public sealed class EfCultureDiagnosticSuppressorTests
         var project = workspace.AddProject("Consumer", LanguageNames.CSharp)
             .WithMetadataReferences(LoggingTestHost.MetadataReferences
                 .Add(MetadataReference.CreateFromFile(typeof(DbContext).Assembly.Location))
+                .Add(MetadataReference.CreateFromFile(Path.Combine(AppContext.BaseDirectory, "TestAssets", "Volo.Abp.Core.dll")))
                 .Add(MetadataReference.CreateFromFile(Path.Combine(AppContext.BaseDirectory, "TestAssets", "MongoDB.Driver.dll")))
                 .Add(MetadataReference.CreateFromFile(Path.Combine(AppContext.BaseDirectory, "TestAssets", "MongoDB.Bson.dll"))))
             .WithCompilationOptions(new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary,
@@ -40,6 +41,7 @@ public sealed class EfCultureDiagnosticSuppressorTests
                 """), filePath: "/.editorconfig").Project;
         var document = project.AddDocument("Consumer.cs", SourceText.From("""
             using System.Linq;
+            using System.Collections.Generic;
             using MongoDB.Driver;
             using Microsoft.EntityFrameworkCore;
             class Entity { public decimal Price { get; set; } public string Name { get; set; } }
@@ -55,6 +57,10 @@ public sealed class EfCultureDiagnosticSuppressorTests
                     _ = collection.Aggregate().Match(r => r.Name.ToUpper() == term); // Mongo
                     _ = Builders<Entity>.Filter.Where(r => r.Name.ToLower() == term); // Mongo
                     var query = collection.AsQueryable().Where(r => true);
+                    query = query.WhereIf(term.ToLower() != "",
+                        r => r.Name.ToUpper() == term); // Mongo
+                    _ = query.WhereIf(true, r => r.Name == term.ToLower()); // Mongo captured
+                    _ = query.AsEnumerable().WhereIf(true, r => r.Name.ToLower() == term);
                     _ = query.Where(r => r.Name.ToLower() == term); // Mongo
                     _ = query.Where(r => r.Name.ToLower(System.Globalization.CultureInfo.InvariantCulture) == term); // Mongo
                     _ = query.OrderBy(r => r.Name.ToLower()).Select(r => r.Name.ToUpper()); // Mongo
@@ -64,6 +70,8 @@ public sealed class EfCultureDiagnosticSuppressorTests
                 void Run(DbSet<Entity> rows, string term)
                 {
                     var query = rows.Where(r => true);
+                    query = query.WhereIf(term.ToUpper() != "",
+                        r => r.Name.ToLower() == term); // SQL
                     _ = query.Where(r => r.Name.ToLower() == term); // SQL
                     _ = query.Where(r => r.Price.ToString() == term); // SQL
                     _ = query.Join(rows, r => r.Name.ToUpper(), s => s.Name.ToLower(), (r,s) => r); // SQL

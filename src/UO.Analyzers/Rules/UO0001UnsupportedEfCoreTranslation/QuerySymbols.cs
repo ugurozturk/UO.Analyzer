@@ -18,6 +18,10 @@ internal sealed class QuerySymbols
             && method.ReturnType is INamedTypeSymbol result
             && SymbolEqualityComparer.Default.Equals(result.OriginalDefinition, IQueryable));
         EfExtensions = GetEfType(compilation, "Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions");
+        var abp = compilation.GetTypeByMetadataName("System.Linq.AbpQueryableExtensions");
+        if (abp?.ContainingAssembly.Identity.Name == "Volo.Abp.Core"
+            && !SymbolEqualityComparer.Default.Equals(abp.ContainingAssembly, compilation.Assembly))
+            AbpQueryableExtensions = abp;
         var collection = compilation.GetTypeByMetadataName("MongoDB.Driver.IMongoCollection`1");
         if (collection?.ContainingAssembly.Identity.Name == "MongoDB.Driver"
             && !SymbolEqualityComparer.Default.Equals(collection.ContainingAssembly, compilation.Assembly))
@@ -25,6 +29,17 @@ internal sealed class QuerySymbols
         Expression = compilation.GetTypeByMetadataName("System.Linq.Expressions.Expression`1");
         var func = compilation.GetTypeByMetadataName("System.Func`2");
         var predicates = ImmutableHashSet.CreateBuilder<IMethodSymbol>(SymbolEqualityComparer.Default);
+        void AddNonIndexedPredicate(IMethodSymbol method)
+        {
+            if (method.Parameters[method.Parameters.Length - 1].Type is INamedTypeSymbol predicate
+                && SymbolEqualityComparer.Default.Equals(predicate.OriginalDefinition, Expression)
+                && predicate.TypeArguments[0] is INamedTypeSymbol signature
+                && SymbolEqualityComparer.Default.Equals(signature.OriginalDefinition, func)
+                && SymbolEqualityComparer.Default.Equals(signature.TypeArguments[0], method.TypeParameters[0])
+                && signature.TypeArguments[1].SpecialType == SpecialType.System_Boolean)
+                predicates.Add(method);
+        }
+
         string[] names = ["Where", "Any", "All", "Count", "LongCount", "First", "FirstOrDefault",
             "Single", "SingleOrDefault", "Last", "LastOrDefault"];
         foreach (var name in names)
@@ -33,15 +48,14 @@ internal sealed class QuerySymbols
             {
                 if (method.Arity == 1 && method.Parameters.Length == 2
                     && method.Parameters[0].Type is INamedTypeSymbol source
-                    && SymbolEqualityComparer.Default.Equals(source.OriginalDefinition, IQueryable)
-                    && method.Parameters[1].Type is INamedTypeSymbol predicate
-                    && SymbolEqualityComparer.Default.Equals(predicate.OriginalDefinition, Expression)
-                    && predicate.TypeArguments[0] is INamedTypeSymbol signature
-                    && SymbolEqualityComparer.Default.Equals(signature.OriginalDefinition, func)
-                    && SymbolEqualityComparer.Default.Equals(signature.TypeArguments[0], method.TypeParameters[0])
-                    && signature.TypeArguments[1].SpecialType == SpecialType.System_Boolean)
-                    predicates.Add(method);
+                    && SymbolEqualityComparer.Default.Equals(source.OriginalDefinition, IQueryable))
+                    AddNonIndexedPredicate(method);
             }
+        }
+        foreach (var method in AbpQueryableExtensions?.GetMembers("WhereIf").OfType<IMethodSymbol>() ?? [])
+        {
+            if (IsAbpWhereIf(method))
+                AddNonIndexedPredicate(method);
         }
         Predicates = predicates.ToImmutable();
     }
@@ -58,7 +72,17 @@ internal sealed class QuerySymbols
     public INamedTypeSymbol? DbSet { get; }
     public IMethodSymbol? DbSetAsQueryable { get; }
     public INamedTypeSymbol? EfExtensions { get; }
+    private INamedTypeSymbol? AbpQueryableExtensions { get; }
     public ImmutableHashSet<IMethodSymbol> Predicates { get; }
+
+    private bool IsAbpWhereIf(IMethodSymbol method) => method.Name == "WhereIf" && method.Arity is 1 or 2
+        && SymbolEqualityComparer.Default.Equals(method.ContainingType, AbpQueryableExtensions)
+        && method.Parameters.Length == 3 && method.Parameters[1].Type.SpecialType == SpecialType.System_Boolean;
+
+    public bool IsQueryChainMethod(IMethodSymbol method) =>
+        SymbolEqualityComparer.Default.Equals(method.ContainingType, Queryable)
+        || SymbolEqualityComparer.Default.Equals(method.ContainingType, EfExtensions)
+        || IsAbpWhereIf(method);
 
     public static IOperation? SourceArgument(IInvocationOperation invocation, int ordinal = 0)
     {

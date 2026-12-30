@@ -82,9 +82,7 @@ internal static class LocalQuerySources
                 case ITranslatedQueryOperation query:
                     return PreservesSource(query.Operation, local);
                 case IInvocationOperation invocation when symbols.IsQueryable(invocation.Type):
-                    var declaringType = invocation.TargetMethod.ContainingType;
-                    return (SymbolEqualityComparer.Default.Equals(declaringType, symbols.Queryable)
-                            || SymbolEqualityComparer.Default.Equals(declaringType, symbols.EfExtensions))
+                    return symbols.IsQueryChainMethod(invocation.TargetMethod)
                         && QuerySymbols.SourceArgument(invocation) is { } source
                         && PreservesSource(source, local);
                 default:

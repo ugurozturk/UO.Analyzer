@@ -40,11 +40,9 @@ internal sealed class QuerySourceAnalysis(QuerySymbols symbols,
                 return invocation.Instance is null ? QueryProvider.Unknown : GetProvider(invocation.Instance, visited, cancellationToken);
             if (symbols.IsMongoMethod(invocation.TargetMethod) && invocation.TargetMethod.Name == "AsQueryable")
                 return QueryProvider.MongoDb;
-            var declaringType = invocation.TargetMethod.ContainingType;
-            if (SymbolEqualityComparer.Default.Equals(declaringType, symbols.Enumerable))
+            if (SymbolEqualityComparer.Default.Equals(invocation.TargetMethod.ContainingType, symbols.Enumerable))
                 return QueryProvider.Unknown;
-            if (SymbolEqualityComparer.Default.Equals(declaringType, symbols.Queryable)
-                || SymbolEqualityComparer.Default.Equals(declaringType, symbols.EfExtensions))
+            if (symbols.IsQueryChainMethod(invocation.TargetMethod))
                 return symbols.IsQueryable(invocation.Type) && QuerySymbols.SourceArgument(invocation) is { } argument
                     ? GetProvider(argument, visited, cancellationToken) : QueryProvider.Unknown;
         }

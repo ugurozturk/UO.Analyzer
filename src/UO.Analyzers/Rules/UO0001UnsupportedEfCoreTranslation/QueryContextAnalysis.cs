@@ -48,7 +48,9 @@ internal sealed class QueryContextAnalysis(QuerySymbols symbols, QuerySourceAnal
             && query.TargetMethod.Name is "Select" or "OrderBy" or "OrderByDescending" or "ThenBy" or "ThenByDescending")
             return true;
 
-        if (ordinal == 1 && symbols.Predicates.Contains(query.TargetMethod.OriginalDefinition))
+        // The predicate follows the source in Queryable and the local condition in ABP WhereIf.
+        if (ordinal == query.TargetMethod.Parameters.Length - 1
+            && symbols.Predicates.Contains(query.TargetMethod.OriginalDefinition))
             return true;
 
         // Join keys participate in the SQL condition. A final result selector may run on the client.

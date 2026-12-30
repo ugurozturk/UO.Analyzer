@@ -46,11 +46,27 @@ See [UO0001 configuration and troubleshooting](https://github.com/ugurozturk/UO.
 for defaults, examples and cases where no warning is expected. Severity can be configured with
 `dotnet_diagnostic.<ID>.severity`; setting severity alone does not supply required rule options.
 
-Keep MA0011, CA1304, CA1862 and CA1311 enabled. With an EF profile configured,
-UO.Analyzers suppresses them on row-dependent expressions in supported EF predicates and join keys.
-MongoDB.Driver queries such as `collection.Find(x => x.Name.ToLower() == term)` and
-`find.Project(x => x.Name.ToUpper())` receive the same protection automatically, without an EF profile.
+### Culture warnings in MongoDB.Driver and EF Core queries
+
+UO.Analyzers detects MongoDB.Driver queries automatically. MongoDB requires no provider setting
+or EF profile. To enable culture warnings in your project, add these lines to `.editorconfig`:
+
+```ini
+[*.cs]
+dotnet_diagnostic.MA0011.severity = warning
+dotnet_diagnostic.CA1304.severity = warning
+dotnet_diagnostic.CA1862.severity = warning
+dotnet_diagnostic.CA1311.severity = warning
+```
+
+In `collection.Find(x => x.Name.ToLower() == term.ToLower())`, UO.Analyzers suppresses the
+warning on `x.Name.ToLower()` because it depends on the MongoDB document. The warning on
+`term.ToLower()` stays visible. With an EF profile configured, the same suppression applies
+to row-dependent expressions in supported EF predicates and join keys.
+
 [Culture warning configuration](https://github.com/ugurozturk/UO.Analyzer/blob/main/docs/rules/UO0001.md#keep-culture-warnings-enabled)
+
+### AppService methods
 
 To enable the AppService method check in a selected project, add this setting to its `.editorconfig`:
 

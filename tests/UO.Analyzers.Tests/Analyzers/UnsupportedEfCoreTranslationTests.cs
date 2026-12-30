@@ -85,6 +85,36 @@ public sealed class UnsupportedEfCoreTranslationTests
     }
 
     [Theory]
+    [InlineData("db.Customers.WhereIf(term.ToLowerInvariant() != \"\", x => {|#0:x.Name.ToLowerInvariant()|} == term)")]
+    [InlineData("query.WhereIf<Customer, IQueryable<Customer>>(true, x => {|#0:x.Name.ToLowerInvariant()|} == term)")]
+    public async Task AbpWhereIfPredicate(string expression)
+    {
+        var test = Create("_ = " + expression + ";", assumeEf: true);
+        test.TestState.AdditionalReferences.Add(AbpReference());
+        test.ExpectedDiagnostics.Add(Expected(context: "AbpQueryableExtensions.WhereIf"));
+        await test.RunAsync();
+    }
+
+    [Fact]
+    public async Task AbpWhereIfPreservesTheOriginalProvider()
+    {
+        var test = Create("""
+            var q = db.Customers.AsQueryable();
+            q = q.WhereIf(true, x => x.Name == term);
+            _ = q.WhereIf(true, x => true).Where(x => {|#0:x.Name.ToLowerInvariant()|} == term);
+            _ = q.WhereIf(true, (x, i) => x.Name.ToLowerInvariant() == term);
+            _ = memory.WhereIf(true, x => x.Name.ToLowerInvariant() == term);
+            _ = query.WhereIf(true, x => x.Name.ToLowerInvariant() == term);
+            """);
+        test.TestState.AdditionalReferences.Add(AbpReference());
+        test.ExpectedDiagnostics.Add(Expected());
+        await test.RunAsync();
+    }
+
+    private static MetadataReference AbpReference() => MetadataReference.CreateFromFile(
+        System.IO.Path.Combine(System.AppContext.BaseDirectory, "TestAssets", "Volo.Abp.Core.dll"));
+
+    [Theory]
     [InlineData("query")]
     [InlineData("GetQuery()")]
     [InlineData("QueryProperty")]
